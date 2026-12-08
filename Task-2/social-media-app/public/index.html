@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse — Mini Social Media Platform</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar-left">
+      <div class="brand" id="brandLogo" role="button" tabindex="0">
+        <span class="brand-dot"></span>
+        <span>Pulse</span>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="explore" id="navExplore">
+          <span class="nav-icon">&#9733;</span>
+          <span>Explore</span>
+        </button>
+        <button class="nav-item" data-view="following" id="navFollowing">
+          <span class="nav-icon">&#128101;</span>
+          <span>Following</span>
+        </button>
+        <button class="nav-item" data-view="my-profile" id="navProfile">
+          <span class="nav-icon">&#128100;</span>
+          <span>My Profile</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-auth-card" id="sidebarAuthCard">
+        <!-- Populated by app.js -->
+      </div>
+    </aside>
+
+    <!-- Main Center Column -->
+    <main class="main-column">
+      <header class="top-bar">
+        <h1 id="viewTitle">Explore</h1>
+        <div class="mobile-auth-actions" id="mobileAuthActions"></div>
+      </header>
+
+      <!-- Feed View -->
+      <section id="feedView">
+        <div class="composer-card" id="composerCard">
+          <form id="postForm">
+            <div class="composer-row">
+              <div class="avatar avatar-md" id="composerAvatar">?</div>
+              <div class="composer-fields">
+                <textarea
+                  id="postContent"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="What's on your mind?"
+                  required
+                ></textarea>
+                <input
+                  type="url"
+                  id="postImageUrl"
+                  placeholder="Optional image URL (https://...)"
+                />
+              </div>
+            </div>
+            <div class="composer-footer">
+              <span class="char-counter" id="charCounter">0 / 500</span>
+              <button type="submit" class="btn btn-primary">Post</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="postsList" class="posts-list"></div>
+      </section>
+
+      <!-- Profile View -->
+      <section id="profileView" class="hidden">
+        <button class="btn-link back-btn" id="backToFeedBtn">&larr; Back to Feed</button>
+        <div id="profileHeaderCard" class="profile-card"></div>
+        <h2 class="section-heading">Posts</h2>
+        <div id="profilePostsList" class="posts-list"></div>
+      </section>
+    </main>
+
+    <!-- Right Discovery Sidebar -->
+    <aside class="sidebar-right">
+      <div class="widget-card">
+        <label class="sr-only" for="userSearchInput">Search people</label>
+        <input
+          type="search"
+          id="userSearchInput"
+          class="search-input"
+          placeholder="Search people..."
+        />
+      </div>
+
+      <div class="widget-card">
+        <h2 class="widget-title">Who to Follow</h2>
+        <div id="suggestedUsersList" class="user-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="authModalTitle">Log in to Pulse</h2>
+        <button class="icon-btn" id="closeAuthModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" id="tabLogin">Log In</button>
+        <button class="tab-btn" id="tabRegister">Sign Up</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label>
+          <span>Username or Email</span>
+          <input type="text" id="loginIdentifier" required placeholder="aarav" />
+        </label>
+        <label>
+          <span>Password</span>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </label>
+        <p class="form-hint">Seeded demo account: <strong>aarav</strong> / <strong>password123</strong></p>
+        <button type="submit" class="btn btn-primary btn-full">Log In</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <label>
+          <span>Display Name</span>
+          <input type="text" id="regDisplayName" required placeholder="Aarav Sharma" maxlength="60" />
+        </label>
+        <label>
+          <span>Username</span>
+          <input type="text" id="regUsername" required placeholder="aarav_dev" maxlength="24" />
+        </label>
+        <label>
+          <span>Email</span>
+          <input type="email" id="regEmail" required placeholder="aarav@example.com" />
+        </label>
+        <label>
+          <span>Password (min 6 chars)</span>
+          <input type="password" id="regPassword" required minlength="6" placeholder="••••••••" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div id="editProfileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Edit Profile</h2>
+        <button class="icon-btn" id="closeEditModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="editProfileForm" class="auth-form">
+        <label>
+          <span>Display Name</span>
+          <input type="text" id="editDisplayName" required maxlength="60" />
+        </label>
+        <label>
+          <span>Bio</span>
+          <textarea id="editBio" rows="3" maxlength="200" placeholder="Tell people about yourself..."></textarea>
+        </label>
+        <label>
+          <span>Avatar Color</span>
+          <input type="color" id="editAvatarColor" value="#2563eb" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Connections Modal (Followers / Following) -->
+  <div id="connectionsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="connectionsModalTitle">Followers</h2>
+        <button class="icon-btn" id="closeConnectionsModal" aria-label="Close">&times;</button>
+      </div>
+      <div id="connectionsList" class="user-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
