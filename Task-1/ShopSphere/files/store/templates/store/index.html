@@ -1,0 +1,194 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopSphere — Django + SQL E-Commerce</title>
+  <style>
+    :root { --header-bg:#131921; --subnav-bg:#232F3E; --primary:#2874F0; --accent:#FF9F00; --deal-green:#388E3C; --surface:#F1F3F6; --card-bg:#FFFFFF; --text-main:#1F2937; --text-muted:#6B7280; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif; }
+    body { background:var(--surface); color:var(--text-main); }
+    .hidden { display:none !important; }
+    header { background:var(--header-bg); color:#fff; padding:12px 24px; position:sticky; top:0; z-index:100; }
+    .nav-top { max-width:1280px; margin:0 auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+    .brand { font-size:1.5rem; font-weight:800; color:#fff; cursor:pointer; }
+    .brand span { color:var(--accent); }
+    .search-bar { flex:1; min-width:240px; display:flex; }
+    .search-bar input { width:100%; padding:9px 14px; border:none; border-radius:4px 0 0 4px; outline:none; }
+    .search-bar button { background:var(--accent); border:none; padding:0 16px; border-radius:0 4px 4px 0; font-weight:700; cursor:pointer; }
+    .nav-actions { display:flex; gap:10px; align-items:center; }
+    .nav-btn { background:transparent; border:1px solid #374151; color:#fff; padding:7px 12px; border-radius:4px; cursor:pointer; font-size:0.9rem; }
+    .cart-pill { background:var(--primary); border:none; font-weight:700; }
+    .subnav { background:var(--subnav-bg); color:#fff; padding:8px 24px; }
+    .subnav-inner { max-width:1280px; margin:0 auto; display:flex; gap:12px; overflow-x:auto; }
+    .cat-chip { background:transparent; border:none; color:#E5E7EB; padding:5px 12px; border-radius:20px; cursor:pointer; font-size:0.88rem; }
+    .cat-chip.active, .cat-chip:hover { background:var(--primary); color:#fff; }
+    .container { max-width:1280px; margin:24px auto; padding:0 20px; }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:20px; }
+    .card { background:var(--card-bg); border-radius:8px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,0.08); display:flex; flex-direction:column; }
+    .card-img-wrap { position:relative; height:200px; cursor:pointer; }
+    .card-img-wrap img { width:100%; height:100%; object-fit:cover; }
+    .badge-discount { position:absolute; top:10px; left:10px; background:var(--deal-green); color:#fff; font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:3px; }
+    .card-body { padding:14px; flex:1; display:flex; flex-direction:column; justify-content:space-between; }
+    .cat-label { font-size:0.75rem; color:var(--primary); font-weight:700; text-transform:uppercase; }
+    .card-title { font-size:1rem; font-weight:600; margin:4px 0 6px; cursor:pointer; }
+    .rating { font-size:0.82rem; color:var(--deal-green); font-weight:700; margin-bottom:8px; }
+    .price-row { display:flex; align-items:baseline; gap:8px; margin-bottom:12px; }
+    .price { font-size:1.25rem; font-weight:800; }
+    .orig-price { font-size:0.88rem; color:var(--text-muted); text-decoration:line-through; }
+    .btn-cart { width:100%; background:var(--accent); border:none; padding:10px; border-radius:4px; font-weight:700; cursor:pointer; color:#111; }
+    .btn-primary { background:var(--primary); color:#fff; border:none; padding:10px 16px; border-radius:4px; font-weight:600; cursor:pointer; }
+    .panel { background:#fff; padding:24px; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
+    .detail-grid, .auth-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+    .detail-grid img { width:100%; max-height:380px; object-fit:cover; border-radius:8px; }
+    input, textarea, select { width:100%; padding:10px; margin:6px 0 14px; border:1px solid #D1D5DB; border-radius:4px; background:#fff; }
+    .drawer-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:200; display:flex; justify-content:flex-end; }
+    .drawer { width:400px; max-width:100%; background:#fff; height:100%; padding:20px; display:flex; flex-direction:column; justify-content:space-between; overflow-y:auto; }
+    .cart-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #E5E7EB; }
+    .toast { position:fixed; bottom:20px; right:20px; background:var(--header-bg); color:#fff; padding:12px 18px; border-radius:6px; border-left:4px solid var(--accent); z-index:300; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-top">
+      <div class="brand" onclick="showView('catalog')">Shop<span>Sphere</span></div>
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Search headphones, keyboards, watches..." oninput="renderCatalog()" />
+        <button onclick="renderCatalog()">Search</button>
+      </div>
+      <div class="nav-actions">
+        <button class="nav-btn" onclick="showView('studio')">Store Studio</button>
+        <button class="nav-btn hidden" id="nav-orders" onclick="showView('orders')">My Orders</button>
+        <button class="nav-btn" id="nav-auth" onclick="showView('auth')">Login / Register</button>
+        <button class="nav-btn hidden" id="nav-logout" onclick="handleLogout()">Logout (<span id="user-label"></span>)</button>
+        <button class="nav-btn cart-pill" onclick="toggleCart(true)">Cart (<span id="cart-count">0</span>)</button>
+      </div>
+    </div>
+  </header>
+  <div class="subnav">
+    <div class="subnav-inner">
+      <button class="cat-chip active" onclick="setCategory('All', this)">All Products</button>
+      <button class="cat-chip" onclick="setCategory('Audio', this)">Audio</button>
+      <button class="cat-chip" onclick="setCategory('Computing', this)">Computing</button>
+      <button class="cat-chip" onclick="setCategory('Wearables', this)">Wearables</button>
+      <button class="cat-chip" onclick="setCategory('Accessories', this)">Accessories</button>
+    </div>
+  </div>
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+    <section id="view-catalog">
+      <div class="toolbar">
+        <h2 id="catalog-heading">All Products</h2>
+        <select id="sort-select" style="width:auto;" onchange="renderCatalog()">
+          <option value="featured">Sort: Featured</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+        </select>
+      </div>
+      <div id="product-grid" class="grid"></div>
+    </section>
+    <section id="view-detail" class="hidden">
+      <button class="nav-btn" style="background:#374151;margin-bottom:16px;" onclick="showView('catalog')">&#8592; Back to Store</button>
+      <div id="detail-content" class="panel"></div>
+    </section>
+    <section id="view-auth" class="hidden">
+      <div class="auth-grid">
+        <div class="panel">
+          <h3>Sign In</h3>
+          <form onsubmit="handleLogin(event)">
+            <input type="text" id="login-username" placeholder="Username" required />
+            <input type="password" id="login-password" placeholder="Password" required />
+            <button type="submit" class="btn-primary" style="width:100%;">Login</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Create Account</h3>
+          <form onsubmit="handleRegister(event)">
+            <input type="text" id="reg-username" placeholder="Choose Username" required />
+            <input type="email" id="reg-email" placeholder="Email Address" required />
+            <input type="password" id="reg-password" placeholder="Password" required />
+            <button type="submit" class="btn-cart">Register</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <section id="view-orders" class="hidden">
+      <h2 style="margin-bottom:16px;">Order History</h2>
+      <div id="orders-container"></div>
+    </section>
+    <section id="view-studio" class="hidden">
+      <div class="panel" style="margin-bottom:24px;">
+        <h3>Add New Product to SQL Database</h3>
+        <form onsubmit="createProduct(event)" style="margin-top:12px;">
+          <input type="text" id="new-name" placeholder="Product Name" required />
+          <select id="new-category">
+            <option value="Audio">Audio</option>
+            <option value="Computing">Computing</option>
+            <option value="Wearables">Wearables</option>
+            <option value="Accessories">Accessories</option>
+          </select>
+          <input type="number" step="0.01" id="new-price" placeholder="Sale Price ($)" required />
+          <input type="number" id="new-stock" placeholder="Initial Stock" value="15" required />
+          <input type="url" id="new-image" placeholder="Image URL (optional)" />
+          <textarea id="new-desc" placeholder="Product Description" required></textarea>
+          <button type="submit" class="btn-primary">Save Product to Database</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Manage Existing SQL Inventory</h3>
+        <div id="studio-list" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+  <div id="cart-drawer" class="drawer-backdrop hidden" onclick="if(event.target===this) toggleCart(false)">
+    <div class="drawer">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3>Shopping Cart</h3>
+          <button onclick="toggleCart(false)" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">&#10005;</button>
+        </div>
+        <div id="cart-items"></div>
+      </div>
+      <div style="border-top:2px solid #E5E7EB;padding-top:14px;">
+        <input type="text" id="promo-input" placeholder="Promo code (try SAVE10)" />
+        <textarea id="ship-address" placeholder="Enter full shipping address..." rows="2"></textarea>
+        <p style="font-size:1.15rem;font-weight:800;margin-bottom:10px;">Subtotal: $<span id="cart-subtotal">0.00</span></p>
+        <button class="btn-cart" onclick="submitOrder()">Checkout &amp; Place Order</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    let products = [], cart = JSON.parse(localStorage.getItem('ss_cart') || '[]'), activeCategory = 'All', currentUser = null;
+    function getCookie(n){ const v = `; ${document.cookie}`; const p = v.split(`; ${n}=`); if (p.length === 2) return p.pop().split(';').shift(); }
+    function showToast(m){ const e = document.getElementById('toast'); e.textContent = m; e.classList.remove('hidden'); setTimeout(() => e.classList.add('hidden'), 3000); }
+    function showView(v){ ['catalog','detail','auth','orders','studio'].forEach(x => document.getElementById(`view-${x}`).classList.add('hidden')); document.getElementById(`view-${v}`).classList.remove('hidden'); if(v==='orders') loadOrders(); if(v==='studio') renderStudio(); }
+    async function init(){ const r = await fetch('/api/me/'); const d = await r.json(); setUser(d.user); await loadProducts(); updateCartUI(); }
+    function setUser(u){ currentUser = u; document.getElementById('nav-auth').classList.toggle('hidden', !!u); document.getElementById('nav-logout').classList.toggle('hidden', !u); document.getElementById('nav-orders').classList.toggle('hidden', !u); if(u) document.getElementById('user-label').textContent = u.username; }
+    async function loadProducts(){ const r = await fetch('/api/products/'); products = await r.json(); renderCatalog(); }
+    function setCategory(c, b){ activeCategory = c; document.querySelectorAll('.cat-chip').forEach(x => x.classList.remove('active')); b.classList.add('active'); document.getElementById('catalog-heading').textContent = c === 'All' ? 'All Products' : c; showView('catalog'); renderCatalog(); }
+    function renderCatalog(){
+      const q = document.getElementById('search-input').value.toLowerCase(), sort = document.getElementById('sort-select').value;
+      let list = products.filter(p => (activeCategory === 'All' || p.category === activeCategory) && (p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
+      if(sort==='low') list.sort((a,b)=>a.price-b.price); if(sort==='high') list.sort((a,b)=>b.price-a.price); if(sort==='rating') list.sort((a,b)=>b.rating-a.rating);
+      document.getElementById('product-grid').innerHTML = list.map(p => `<div class="card"><div class="card-img-wrap" onclick="openDetail(${p.id})">${p.discount>0?`<span class="badge-discount">${p.discount}% OFF</span>`:''}<img src="${p.image}" alt="${p.name}"/></div><div class="card-body"><div><div class="cat-label">${p.category}</div><div class="card-title" onclick="openDetail(${p.id})">${p.name}</div><div class="rating">&#9733; ${p.rating} (${p.reviews_count}) &bull; ${p.stock} in stock</div></div><div><div class="price-row"><span class="price">$${p.price.toFixed(2)}</span>${p.original_price?`<span class="orig-price">$${p.original_price.toFixed(2)}</span>`:''}</div><button class="btn-cart" onclick="addToCart(${p.id})" ${p.stock===0?'disabled':''}>${p.stock===0?'Out of Stock':'Add to Cart'}</button></div></div></div>`).join('');
+    }
+    function openDetail(id){ const p = products.find(x=>x.id===id); document.getElementById('detail-content').innerHTML = `<div class="detail-grid"><img src="${p.image}" alt="${p.name}"/><div><span class="cat-label">${p.category}</span><h2 style="margin:6px 0;">${p.name}</h2><div class="rating">&#9733; ${p.rating} (${p.reviews_count} verified ratings)</div><div class="price-row" style="margin:14px 0;"><span class="price" style="font-size:1.7rem;">$${p.price.toFixed(2)}</span>${p.original_price?`<span class="orig-price">$${p.original_price.toFixed(2)}</span>`:''}</div><p style="line-height:1.6;">${p.description}</p><ul style="margin:14px 0 20px 18px;">${(p.specs||[]).map(s=>`<li>${s}</li>`).join('')}</ul><button class="btn-cart" style="max-width:260px;" onclick="addToCart(${p.id})">Add to Cart</button></div></div>`; showView('detail'); }
+    function addToCart(id){ const p = products.find(x=>x.id===id), f = cart.find(c=>c.id===id); if(f) f.quantity+=1; else cart.push({id:p.id,name:p.name,price:p.price,quantity:1}); localStorage.setItem('ss_cart',JSON.stringify(cart)); updateCartUI(); showToast(`Added ${p.name} to cart`); }
+    function changeQty(id,d){ const i = cart.find(c=>c.id===id); if(!i) return; i.quantity+=d; if(i.quantity<=0) cart = cart.filter(c=>c.id!==id); localStorage.setItem('ss_cart',JSON.stringify(cart)); updateCartUI(); }
+    function updateCartUI(){ document.getElementById('cart-count').textContent = cart.reduce((s,i)=>s+i.quantity,0); document.getElementById('cart-subtotal').textContent = cart.reduce((s,i)=>s+i.price*i.quantity,0).toFixed(2); document.getElementById('cart-items').innerHTML = cart.length===0?'<p style="color:#6B7280;">Your cart is empty.</p>':cart.map(i=>`<div class="cart-row"><div><strong>${i.name}</strong><div style="font-size:0.85rem;">$${i.price.toFixed(2)} each</div></div><div><button onclick="changeQty(${i.id},-1)" style="padding:2px 8px;">-</button><span style="margin:0 6px;">${i.quantity}</span><button onclick="changeQty(${i.id},1)" style="padding:2px 8px;">+</button></div></div>`).join(''); }
+    function toggleCart(o){ document.getElementById('cart-drawer').classList.toggle('hidden',!o); }
+    async function submitOrder(){ if(!currentUser){ toggleCart(false); showView('auth'); showToast('Please sign in to place your order.'); return; } const r = await fetch('/api/orders/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({items:cart,shipping_address:document.getElementById('ship-address').value,promo_code:document.getElementById('promo-input').value})}); const d = await r.json(); if(!r.ok) return showToast(d.error); cart=[]; localStorage.setItem('ss_cart','[]'); updateCartUI(); toggleCart(false); await loadProducts(); showToast(`Order #${d.order_id} saved!`); showView('orders'); }
+    async function loadOrders(){ const r = await fetch('/api/orders/'); const o = await r.json(); document.getElementById('orders-container').innerHTML = o.length===0?'<div class="panel">No orders yet.</div>':o.map(x=>`<div class="panel" style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;"><strong>Order #${x.id} &mdash; $${x.total.toFixed(2)}</strong><span style="color:var(--deal-green);font-weight:700;">${x.status}</span></div><div style="font-size:0.85rem;color:#6B7280;margin:4px 0 8px;">${x.created_at} &bull; ${x.shipping_address}</div><ul>${x.items.map(i=>`<li>${i.quantity}x ${i.name} ($${i.price.toFixed(2)})</li>`).join('')}</ul></div>`).join(''); }
+    async function handleRegister(e){ e.preventDefault(); const r = await fetch('/api/register/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({username:document.getElementById('reg-username').value,email:document.getElementById('reg-email').value,password:document.getElementById('reg-password').value})}); const d = await r.json(); if(!r.ok) return showToast(d.error); setUser(d.user); showToast(`Welcome, ${d.user.username}!`); showView('catalog'); }
+    async function handleLogin(e){ e.preventDefault(); const r = await fetch('/api/login/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({username:document.getElementById('login-username').value,password:document.getElementById('login-password').value})}); const d = await r.json(); if(!r.ok) return showToast(d.error); setUser(d.user); showToast(`Signed in as ${d.user.username}`); showView('catalog'); }
+    async function handleLogout(){ await fetch('/api/logout/',{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken')}}); setUser(null); showToast('Logged out'); showView('catalog'); }
+    function renderStudio(){ document.getElementById('studio-list').innerHTML = products.map(p=>`<div class="cart-row"><div><strong>${p.name}</strong> ($${p.price.toFixed(2)} &bull; Stock: ${p.stock})</div><button class="nav-btn" style="background:#DC2626;border:none;" onclick="deleteProduct(${p.id})">Delete</button></div>`).join(''); }
+    async function createProduct(e){ e.preventDefault(); const r = await fetch('/api/products/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({name:document.getElementById('new-name').value,category:document.getElementById('new-category').value,price:document.getElementById('new-price').value,stock:document.getElementById('new-stock').value,image:document.getElementById('new-image').value,description:document.getElementById('new-desc').value})}); if(r.ok){ e.target.reset(); await loadProducts(); renderStudio(); showToast('Product saved to SQLite!'); } }
+    async function deleteProduct(id){ await fetch(`/api/products/${id}/`,{method:'DELETE',headers:{'X-CSRFToken':getCookie('csrftoken')}}); await loadProducts(); renderStudio(); showToast('Product removed'); }
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopSphere — Django + SQL E-Commerce</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="nav-top">
+      <div class="brand" onclick="showView('catalog')">Shop<span>Sphere</span></div>
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Search headphones, keyboards, watches..." oninput="renderCatalog()" />
+        <button onclick="renderCatalog()">Search</button>
+      </div>
+      <div class="nav-actions">
+        <button class="nav-btn" onclick="showView('studio')">Store Studio</button>
+        <button class="nav-btn hidden" id="nav-orders" onclick="showView('orders')">My Orders</button>
+        <button class="nav-btn" id="nav-auth" onclick="showView('auth')">Login / Register</button>
+        <button class="nav-btn hidden" id="nav-logout" onclick="handleLogout()">Logout (<span id="user-label"></span>)</button>
+        <button class="nav-btn cart-pill" onclick="toggleCart(true)">Cart (<span id="cart-count">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="subnav">
+    <div class="subnav-inner">
+      <button class="cat-chip active" onclick="setCategory('All', this)">All Products</button>
+      <button class="cat-chip" onclick="setCategory('Audio', this)">Audio</button>
+      <button class="cat-chip" onclick="setCategory('Computing', this)">Computing</button>
+      <button class="cat-chip" onclick="setCategory('Wearables', this)">Wearables</button>
+      <button class="cat-chip" onclick="setCategory('Accessories', this)">Accessories</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Catalog View -->
+    <section id="view-catalog">
+      <div class="toolbar">
+        <h2 id="catalog-heading">All Products</h2>
+        <select id="sort-select" onchange="renderCatalog()">
+          <option value="featured">Sort: Featured</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+        </select>
+      </div>
+      <div id="product-grid" class="grid"></div>
+    </section>
+
+    <!-- Product Detail View -->
+    <section id="view-detail" class="hidden">
+      <button class="nav-btn" style="background:#374151;margin-bottom:16px;" onclick="showView('catalog')">&#8592; Back to Store</button>
+      <div id="detail-content" class="panel"></div>
+    </section>
+
+    <!-- Auth View -->
+    <section id="view-auth" class="hidden">
+      <div class="auth-grid">
+        <div class="panel">
+          <h3>Sign In</h3>
+          <form onsubmit="handleLogin(event)">
+            <input type="text" id="login-username" placeholder="Username" required />
+            <input type="password" id="login-password" placeholder="Password" required />
+            <button type="submit" class="btn-primary" style="width:100%;">Login</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Create Account</h3>
+          <form onsubmit="handleRegister(event)">
+            <input type="text" id="reg-username" placeholder="Choose Username" required />
+            <input type="email" id="reg-email" placeholder="Email Address" required />
+            <input type="password" id="reg-password" placeholder="Password" required />
+            <button type="submit" class="btn-cart">Register</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Orders View -->
+    <section id="view-orders" class="hidden">
+      <h2 style="margin-bottom:16px;">Order History (SQLite Database)</h2>
+      <div id="orders-container"></div>
+    </section>
+
+    <!-- Store Studio (Live SQL Product Manager) -->
+    <section id="view-studio" class="hidden">
+      <div class="panel" style="margin-bottom:24px;">
+        <h3>Add New Product to SQL Database</h3>
+        <form onsubmit="createProduct(event)" style="margin-top:12px;">
+          <input type="text" id="new-name" placeholder="Product Name" required />
+          <select id="new-category" style="width:100%;margin-bottom:12px;">
+            <option value="Audio">Audio</option>
+            <option value="Computing">Computing</option>
+            <option value="Wearables">Wearables</option>
+            <option value="Accessories">Accessories</option>
+          </select>
+          <input type="number" step="0.01" id="new-price" placeholder="Sale Price ($)" required />
+          <input type="number" id="new-stock" placeholder="Initial Stock" value="15" required />
+          <input type="url" id="new-image" placeholder="Image URL (optional)" />
+          <textarea id="new-desc" placeholder="Product Description" required></textarea>
+          <button type="submit" class="btn-primary">Save Product to Database</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Manage Existing SQL Inventory</h3>
+        <div id="studio-list" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Out Cart Drawer -->
+  <div id="cart-drawer" class="drawer-backdrop hidden" onclick="if(event.target===this) toggleCart(false)">
+    <div class="drawer">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3>Shopping Cart</h3>
+          <button onclick="toggleCart(false)" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">&#10005;</button>
+        </div>
+        <div id="cart-items"></div>
+      </div>
+      <div style="border-top:2px solid #E5E7EB;padding-top:14px;">
+        <input type="text" id="promo-input" placeholder="Promo code (try SAVE10)" />
+        <textarea id="ship-address" placeholder="Enter full shipping address..." rows="2"></textarea>
+        <p style="font-size:1.15rem;font-weight:800;margin-bottom:10px;">Subtotal: $<span id="cart-subtotal">0.00</span></p>
+        <button class="btn-cart" onclick="submitOrder()">Checkout &amp; Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
